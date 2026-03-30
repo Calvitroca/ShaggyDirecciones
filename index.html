@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Shaggy — Encuentra tu tienda</title>
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #E84629;
+      --red-dk: #C73A20;
+      --brown:  #6B3A28;
+      --blue:   #2B74B1;
+      --white:  #FFFFFF;
+      --gray:   #F5F5F5;
+      --text:   #222222;
+      --shadow: 0 4px 20px rgba(0,0,0,.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--gray);
+      color: var(--text);
+      min-height: 100dvh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--red);
+      padding: 28px 20px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.12) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .header-logo {
+      width: min(240px, 62vw);
+      display: block;
+      margin: 0 auto 10px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.25));
+    }
+
+    .header-tagline {
+      color: rgba(255,255,255,.88);
+      font-size: .85rem;
+      letter-spacing: .06em;
+      font-weight: 500;
+    }
+
+    /* ── Sub-header ── */
+    .sub-header {
+      background: var(--brown);
+      color: var(--white);
+      text-align: center;
+      padding: 12px 16px;
+      font-size: .82rem;
+      letter-spacing: .04em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .sub-header svg { flex-shrink: 0; }
+
+    /* ── Search bar ── */
+    .search-wrap {
+      padding: 16px 16px 0;
+      position: relative;
+    }
+
+    .search-wrap input {
+      width: 100%;
+      padding: 12px 44px 12px 16px;
+      border: 2px solid #e0e0e0;
+      border-radius: 50px;
+      font-size: .93rem;
+      background: var(--white);
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .search-wrap input:focus { border-color: var(--red); }
+
+    .search-wrap .search-icon {
+      position: absolute;
+      right: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #aaa;
+      pointer-events: none;
+    }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      padding: 16px;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--white);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform .18s ease, box-shadow .18s ease;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .card:active { transform: scale(.97); }
+
+    .card.open { transform: none; }
+
+    /* thumbnail */
+    .card-thumb {
+      width: 100%;
+      aspect-ratio: 4/3;
+      object-fit: cover;
+      display: block;
+      background: #e8e8e8;
+      position: relative;
+    }
+
+    /* placeholder when no image */
+    .card-thumb-placeholder {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dk) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-thumb-placeholder svg { opacity: .35; }
+
+    /* card body */
+    .card-body {
+      padding: 10px 12px 12px;
+    }
+
+    .card-name {
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+      margin-bottom: 3px;
+    }
+
+    .card-city {
+      font-size: .72rem;
+      color: #888;
+    }
+
+    .card-tap-hint {
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: .68rem;
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    /* ── Bottom sheet overlay ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .25s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    /* ── Bottom sheet ── */
+    .sheet {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 101;
+      background: var(--white);
+      border-radius: 22px 22px 0 0;
+      padding: 0 0 env(safe-area-inset-bottom, 20px);
+      transform: translateY(100%);
+      transition: transform .3s cubic-bezier(.32,.72,0,1);
+      max-height: 88dvh;
+      overflow-y: auto;
+    }
+
+    .sheet.open { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 40px;
+      height: 5px;
+      background: #ddd;
+      border-radius: 3px;
+      margin: 12px auto 0;
+    }
+
+    .sheet-img {
+      width: 100%;
+      max-height: 200px;
+      object-fit: cover;
+      margin-top: 12px;
+    }
+
+    .sheet-img-placeholder {
+      width: 100%;
+      height: 160px;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dk) 100%);
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-content {
+      padding: 16px 20px 24px;
+    }
+
+    .sheet-badge {
+      display: inline-block;
+      background: var(--red);
+      color: var(--white);
+      font-size: .68rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      padding: 3px 10px;
+      border-radius: 50px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .sheet-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .sheet-city {
+      font-size: .85rem;
+      color: #888;
+      margin-bottom: 16px;
+    }
+
+    .sheet-section {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: flex-start;
+    }
+
+    .sheet-section-icon {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #fff0ed;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-section-text {
+      font-size: .85rem;
+      color: #444;
+      line-height: 1.5;
+      padding-top: 8px;
+    }
+
+    .btn-maps {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px;
+      background: var(--red);
+      color: var(--white);
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      margin-top: 20px;
+      transition: background .2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-maps:active { background: var(--red-dk); }
+
+    .btn-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #f0f0f0;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 24px 16px 32px;
+      color: #bbb;
+      font-size: .72rem;
+    }
+
+    /* ── No-results ── */
+    .no-results {
+      display: none;
+      text-align: center;
+      padding: 40px 16px;
+      color: #aaa;
+      font-size: .9rem;
+    }
+
+    /* ── Paw animation ── */
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-6px); }
+    }
+
+    .paw-bounce { display: inline-block; animation: bounce 1.6s ease-in-out infinite; }
+
+    /* ── Desktop cap ── */
+    @media (min-width: 480px) {
+      body { max-width: 430px; margin: 0 auto; }
+      .sheet { max-width: 430px; left: 50%; transform: translateX(-50%) translateY(100%); }
+      .sheet.open { transform: translateX(-50%) translateY(0); }
+      .overlay { max-width: 430px; left: 50%; right: auto; width: 430px; transform: translateX(-50%); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<header>
+  <img src="logo shaggy-08.png" alt="Shaggy" class="header-logo" />
+  <p class="header-tagline">Guau... ¡Qué rico!</p>
+</header>
+
+<div class="sub-header">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+    <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+  </svg>
+  Encuentra tu punto de venta más cercano
+</div>
+
+<!-- ═══════════ SEARCH ═══════════ -->
+<div class="search-wrap">
+  <input id="searchInput" type="search" placeholder="Buscar ciudad o sucursal…" autocomplete="off" />
+  <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+  </svg>
+</div>
+
+<!-- ═══════════ GRID ═══════════ -->
+<div class="grid" id="grid"></div>
+<div class="no-results" id="noResults">
+  <span class="paw-bounce">🐾</span><br/>Sin resultados para tu búsqueda.
+</div>
+
+<!-- ═══════════ FOOTER ═══════════ -->
+<footer>© 2025 Shaggy® — Todos los derechos reservados</footer>
+
+<!-- ═══════════ OVERLAY ═══════════ -->
+<div class="overlay" id="overlay"></div>
+
+<!-- ═══════════ BOTTOM SHEET ═══════════ -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle de sucursal">
+  <div class="sheet-handle"></div>
+  <button class="btn-close" id="sheetClose" aria-label="Cerrar">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="2.5">
+      <path d="M18 6 6 18M6 6l12 12"/>
+    </svg>
+  </button>
+  <div id="sheetImgWrap"></div>
+  <div class="sheet-content">
+    <span class="sheet-badge" id="sheetBadge">Sucursal</span>
+    <h2 class="sheet-title" id="sheetTitle"></h2>
+    <p class="sheet-city"  id="sheetCity"></p>
+
+    <div class="sheet-section">
+      <div class="sheet-section-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E84629" stroke-width="2.2">
+          <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+      <p class="sheet-section-text" id="sheetAddress"></p>
+    </div>
+
+    <a class="btn-maps" id="sheetMapsBtn" href="#" target="_blank" rel="noopener">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+      </svg>
+      Cómo llegar — Google Maps
+    </a>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════
+   DATA — añade aquí tus ubicaciones
+   ════════════════════════════════════
+   Cada objeto acepta:
+     name    : nombre de la sucursal
+     city    : ciudad / colonia corta (se muestra en la tarjeta)
+     address : dirección completa
+     mapsUrl : link de Google Maps
+     img     : ruta o URL de la foto (opcional; si omites, se muestra ícono)
+   ════════════════════════════════════ */
+const locations = [
+  {
+    name:    "Luis Olivares Diaz",
+    city:    "Col. La Laja",
+    address: "Crrt. Libre a los Altos # 1, Autopartes Sesajal, Col. La Laja, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/gQTA5KzRF7SKg5w98",
+    img:     ""
+  },
+  {
+    name:    "Sandra Jauregui Marquez",
+    city:    "Col. Las Tres Flores",
+    address: "Proyecto #15, Col. Las Tres Flores, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/Rkur8D6niLd6kUTC6",
+    img:     ""
+  },
+  {
+    name:    "Moises Fonseca Orozco",
+    city:    "Residencial del Parque",
+    address: "Av. Pedro Garcia Salcedo, Col. Residencial del Parque, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/ew9Z7r42ErAdx1zT9",
+    img:     ""
+  },
+  {
+    name:    "Super el Pueblito",
+    city:    "Centro, Zapotlanejo",
+    address: "Prolongacion Hidalgo #1205, Col. Centro, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/b9TgmuVi5PAFVFz29",
+    img:     ""
+  },
+  {
+    name:    "Chiquis Super",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #280, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/HrzL1UvKoX1PgauP9",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes Gallo",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #269, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/SsR2KYGTgWAd63538",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes el Paraiso",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #399, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/ahhgYWD4u9MKZDnN8",
+    img:     ""
+  },
+  {
+    name:    "Emanuel Ruiz",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #451, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/U9nBKsWGo3cpftts6",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes Bolaños",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #475, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/pPQTaUJvMJEPfb6j6",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes Irene",
+    city:    "Jardines del Paraiso",
+    address: "Lopez Rayon #569, Col. Jardines del Paraiso, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/xu7QUBWoPwNxhwRdA",
+    img:     ""
+  },
+  {
+    name:    "Super Olivares",
+    city:    "Col. Constitución",
+    address: "Juarez #196, Moctezuma, Col. Constitución, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/LEXaSHFopm6HwYpX7",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes Don Jaime",
+    city:    "Col. San Martin",
+    address: "Independencia #249, Col. San Martin, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/Do6rgkqGvHmeUBrg6",
+    img:     ""
+  },
+  {
+    name:    "Super Tienda Olivares",
+    city:    "Col. San Martin",
+    address: "Juan Terriquez #198, Col. San Martin, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/QvJqLD1b6ykoFsEi9",
+    img:     ""
+  },
+  {
+    name:    "Semillas y Cereales",
+    city:    "Col. San Martin",
+    address: "Independencia #96, Col. San Martin, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/GRfU2r1K6PW4pDNA7",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes Aluño",
+    city:    "Col. San Martin",
+    address: "Independencia #151, Col. San Martin, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/35QfAbN4o6x9CpJ59",
+    img:     ""
+  },
+  {
+    name:    "Semillas y Cereales Las Gardenias",
+    city:    "Centro, Zapotlanejo",
+    address: "Abasolo #52-B, Col. Centro, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/ZisCTR1egMLjWwDA8",
+    img:     ""
+  },
+  {
+    name:    "Carniceria Hermanos Orozco",
+    city:    "Col. Santa Tere",
+    address: "Lopez Rayon #136, Col. Santa Tere, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/MZ4KiEnTTr1A2LUV9",
+    img:     ""
+  },
+  {
+    name:    "Semillas y Cereales el Chilero",
+    city:    "Centro, Zapotlanejo",
+    address: "Hidalgo #198, Col. Centro, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/6KoBbF7x5USDNgxc8",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes el Primo",
+    city:    "Centro, Zapotlanejo",
+    address: "Prolongación Reforma #100A, Col. Centro, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/EPgpt9zGS2Sq5MMM6",
+    img:     ""
+  },
+  {
+    name:    "Abarrotes la Vikina",
+    city:    "Col. Las Granjas",
+    address: "Av. Zapotlanejo #118, Col. Las Granjas, Zapotlanejo, Jalisco",
+    mapsUrl: "https://maps.app.goo.gl/XbhGc3mQKd3fe9XL9",
+    img:     ""
+  }
+];
+
+/* ════════════════════ RENDER CARDS ════════════════════ */
+const grid       = document.getElementById("grid");
+const noResults  = document.getElementById("noResults");
+const overlay    = document.getElementById("overlay");
+const sheet      = document.getElementById("sheet");
+const sheetClose = document.getElementById("sheetClose");
+
+function thumbHTML(loc) {
+  if (loc.img) {
+    return `<img class="card-thumb" src="${loc.img}" alt="${loc.name}" loading="lazy" />`;
+  }
+  return `
+    <div class="card-thumb-placeholder">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.5">
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+      </svg>
+    </div>`;
+}
+
+function renderCards(data) {
+  grid.innerHTML = "";
+  if (!data.length) { noResults.style.display = "block"; return; }
+  noResults.style.display = "none";
+  data.forEach((loc, i) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.setAttribute("aria-label", `Ver detalle de ${loc.name}`);
+    card.innerHTML = `
+      ${thumbHTML(loc)}
+      <div class="card-body">
+        <p class="card-name">${loc.name}</p>
+        <p class="card-city">${loc.city}</p>
+        <p class="card-tap-hint">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          Ver dirección
+        </p>
+      </div>`;
+    card.addEventListener("click", () => openSheet(loc));
+    card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") openSheet(loc); });
+    grid.appendChild(card);
+  });
+}
+
+/* ════════════════════ SHEET ════════════════════ */
+function openSheet(loc) {
+  // image
+  const wrap = document.getElementById("sheetImgWrap");
+  if (loc.img) {
+    wrap.innerHTML = `<img class="sheet-img" src="${loc.img}" alt="${loc.name}" />`;
+  } else {
+    wrap.innerHTML = `
+      <div class="sheet-img-placeholder">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.3">
+          <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>`;
+  }
+
+  document.getElementById("sheetTitle").textContent   = loc.name;
+  document.getElementById("sheetCity").textContent    = loc.city;
+  document.getElementById("sheetAddress").textContent = loc.address;
+  document.getElementById("sheetMapsBtn").href        = loc.mapsUrl;
+
+  overlay.classList.add("visible");
+  sheet.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeSheet() {
+  overlay.classList.remove("visible");
+  sheet.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+overlay.addEventListener("click", closeSheet);
+sheetClose.addEventListener("click", closeSheet);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSheet(); });
+
+/* ════════════════════ SEARCH ════════════════════ */
+document.getElementById("searchInput").addEventListener("input", function () {
+  const q = this.value.trim().toLowerCase();
+  const filtered = q
+    ? locations.filter(l =>
+        l.name.toLowerCase().includes(q) ||
+        l.city.toLowerCase().includes(q) ||
+        l.address.toLowerCase().includes(q))
+    : locations;
+  renderCards(filtered);
+});
+
+/* ════════════════════ INIT ════════════════════ */
+renderCards(locations);
+</script>
+</body>
+</html>
